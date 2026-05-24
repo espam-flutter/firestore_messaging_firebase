@@ -30,7 +30,8 @@ lib/
    - Android: `android/app/google-services.json`
    - iOS: `ios/Runner/GoogleService-Info.plist`
 4. En Firestore, crea la colección `items` (se crea sola al guardar el primer documento).
-5. Habilita **Cloud Messaging** y, en iOS, capacidades Push + Background Modes → Remote notifications en Xcode.
+5. En **Authentication → Sign-in method**, habilita **Anonymous**.
+6. Habilita **Cloud Messaging** y, en iOS, capacidades Push + Background Modes → Remote notifications en Xcode.
 
 ## FCM y navegación segura
 

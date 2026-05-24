@@ -1,8 +1,8 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/routing/app_navigator.dart';
-import '../../../../core/routing/app_routes.dart';
+import '../../core/routing/app_navigator.dart';
+import '../../core/routing/app_routes.dart';
 
 /// Servicio dedicado a FCM. La navegación usa [AppNavigator.navigatorKey]
 /// inyectada en el constructor para no depender de un [BuildContext] de un
@@ -27,10 +27,10 @@ class PushNotificationService {
     GlobalKey<NavigatorState>? navigatorKey,
     GlobalKey<ScaffoldMessengerState>? scaffoldMessengerKey,
     FirebaseMessaging? messaging,
-  })  : _navigatorKey = navigatorKey ?? AppNavigator.navigatorKey,
-        _scaffoldMessengerKey =
-            scaffoldMessengerKey ?? AppNavigator.scaffoldMessengerKey,
-        _messaging = messaging ?? FirebaseMessaging.instance;
+  }) : _navigatorKey = navigatorKey ?? AppNavigator.navigatorKey,
+       _scaffoldMessengerKey =
+           scaffoldMessengerKey ?? AppNavigator.scaffoldMessengerKey,
+       _messaging = messaging ?? FirebaseMessaging.instance;
 
   final GlobalKey<NavigatorState> _navigatorKey;
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey;
@@ -68,8 +68,16 @@ class PushNotificationService {
   }
 
   Future<void> _logToken() async {
-    final token = await _messaging.getToken();
-    debugPrint('FCM Token: $token');
+    _cachedFcmToken = await _messaging.getToken();
+    debugPrint('FCM Token: $_cachedFcmToken');
+  }
+
+  String? _cachedFcmToken;
+
+  /// Token de registro FCM del dispositivo actual.
+  Future<String?> getFcmToken() async {
+    _cachedFcmToken ??= await _messaging.getToken();
+    return _cachedFcmToken;
   }
 
   void _handleForegroundMessage(RemoteMessage message) {
@@ -82,10 +90,7 @@ class PushNotificationService {
       SnackBar(
         content: Text(body.isEmpty ? title : '$title\n$body'),
         duration: const Duration(seconds: 4),
-        action: SnackBarAction(
-          label: 'Ver lista',
-          onPressed: navigateToList,
-        ),
+        action: SnackBarAction(label: 'Ver lista', onPressed: navigateToList),
       ),
     );
   }
@@ -105,10 +110,7 @@ class PushNotificationService {
     }
 
     _pendingNavigateToList = false;
-    navigator.pushNamedAndRemoveUntil(
-      AppRoutes.list,
-      (route) => false,
-    );
+    navigator.pushNamedAndRemoveUntil(AppRoutes.list, (route) => false);
   }
 
   void _scheduleNavigateToList() {

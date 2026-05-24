@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/models/item.dart';
 import '../viewmodels/input_view_model.dart';
 
-/// Formulario de ingesta: persiste documentos en la colección `items`.
+/// Formulario de ingesta: crea o edita documentos en la colección `items`.
 class InputScreen extends StatefulWidget {
-  const InputScreen({super.key});
+  const InputScreen({super.key, this.item});
+
+  final Item? item;
+
+  bool get isEditing => item != null;
 
   @override
   State<InputScreen> createState() => _InputScreenState();
@@ -13,8 +18,17 @@ class InputScreen extends StatefulWidget {
 
 class _InputScreenState extends State<InputScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.item?.title ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.item?.description ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -30,20 +44,31 @@ class _InputScreenState extends State<InputScreen> {
     final success = await viewModel.saveItem(
       title: _titleController.text,
       description: _descriptionController.text,
+      itemId: widget.item?.id,
     );
 
     if (!mounted) return;
 
     if (success) {
-      _titleController.clear();
-      _descriptionController.clear();
+      if (widget.isEditing) {
+        Navigator.of(context).pop();
+      } else {
+        _titleController.clear();
+        _descriptionController.clear();
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Item guardado correctamente')),
+        SnackBar(
+          content: Text(
+            widget.isEditing
+                ? 'Item actualizado.'
+                : 'Item guardado. Si estás sin conexión, se sincronizará al volver en línea.',
+          ),
+        ),
       );
     } else if (viewModel.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(viewModel.errorMessage!)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(viewModel.errorMessage!)));
     }
   }
 
@@ -53,7 +78,7 @@ class _InputScreenState extends State<InputScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nuevo item'),
+        title: Text(widget.isEditing ? 'Editar item' : 'Nuevo item'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -102,8 +127,14 @@ class _InputScreenState extends State<InputScreen> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save),
-                label: Text(viewModel.isLoading ? 'Guardando...' : 'Guardar'),
+                    : Icon(widget.isEditing ? Icons.check : Icons.save),
+                label: Text(
+                  viewModel.isLoading
+                      ? 'Guardando...'
+                      : widget.isEditing
+                      ? 'Actualizar'
+                      : 'Guardar',
+                ),
               ),
             ],
           ),

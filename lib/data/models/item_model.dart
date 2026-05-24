@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../domain/entities/item.dart';
+import 'item.dart';
 
 class ItemModel {
   const ItemModel({
@@ -8,12 +8,16 @@ class ItemModel {
     required this.title,
     required this.description,
     required this.createdAt,
+    this.fcmToken,
+    this.authToken,
   });
 
   final String id;
   final String title;
   final String description;
   final DateTime createdAt;
+  final String? fcmToken;
+  final String? authToken;
 
   factory ItemModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? {};
@@ -25,6 +29,8 @@ class ItemModel {
       createdAt: timestamp is Timestamp
           ? timestamp.toDate()
           : DateTime.fromMillisecondsSinceEpoch(0),
+      fcmToken: data['fcmToken'] as String?,
+      authToken: data['authToken'] as String?,
     );
   }
 
@@ -32,7 +38,10 @@ class ItemModel {
     return {
       'title': title,
       'description': description,
-      'createdAt': FieldValue.serverTimestamp(),
+      // Timestamp local: permite ordenar y listar items sin conexión.
+      'createdAt': Timestamp.fromDate(createdAt),
+      if (fcmToken != null) 'fcmToken': fcmToken,
+      if (authToken != null) 'authToken': authToken,
     };
   }
 
@@ -42,6 +51,8 @@ class ItemModel {
       title: title,
       description: description,
       createdAt: createdAt,
+      fcmToken: fcmToken,
+      authToken: authToken,
     );
   }
 }

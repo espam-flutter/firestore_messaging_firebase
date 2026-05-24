@@ -5,10 +5,14 @@ class Item {
     required this.title,
     required this.description,
     required this.createdAt,
+    this.fcmToken,
+    this.authToken,
   });
 
   final String id;
   final String title;
   final String description;
   final DateTime createdAt;
+  final String? fcmToken;
+  final String? authToken;
 }
